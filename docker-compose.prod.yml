@@ -1,0 +1,48 @@
+version: "3.9"
+
+services:
+  web:
+    build: .
+    image: tagging-app:latest
+    container_name: tagging-web
+    env_file: .env
+    ports:
+      - "${PORT:-8000}:8000"
+    volumes:
+      - data_volume:/data
+    depends_on:
+      - redis
+    restart: unless-stopped
+
+  worker:
+    image: tagging-app:latest
+    container_name: tagging-worker
+    env_file: .env
+    command: >
+      celery -A app.tasks.celery worker
+      --loglevel=INFO
+      --concurrency=2
+    volumes:
+      - data_volume:/data
+    depends_on:
+      - redis
+    restart: unless-stopped
+
+  # اگر Beat نمی‌خواهی حذفش کن
+  # beat:
+  #   image: tagging-app:latest
+  #   container_name: tagging-beat
+  #   env_file: .env
+  #   command: >
+  #     celery -A app.tasks.celery beat --loglevel=INFO
+  #   depends_on:
+  #     - redis
+  #   restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: tagging-redis
+    restart: unless-stopped
+
+volumes:
+  data_volume:
